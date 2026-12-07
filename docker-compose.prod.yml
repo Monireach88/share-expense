@@ -90,7 +90,7 @@ services:
       retries: 10
 
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.0
     # Sends every request for the tunnel's host name to the web service.
     command: tunnel --no-autoupdate run --url http://web:8000
     environment:
