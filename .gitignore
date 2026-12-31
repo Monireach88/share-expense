@@ -31,6 +31,4 @@ staticfiles/
 /archive
 /CLAUDE.md
 /PROJECT.md
-
-# Pictures and answers that a verifier saved: too big for git
 work/*/evidence/
