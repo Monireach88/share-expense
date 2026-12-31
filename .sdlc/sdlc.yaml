@@ -91,4 +91,4 @@ commands:
   unit: .sdlc/test.sh unit
   acceptance: .sdlc/test.sh acceptance
   migrations: .sdlc/test.sh migrations
-  serve: .sdlc/test.sh serve
+  serve: .sdlc/test.sh serve 8765   # and `.sdlc/test.sh stop 8765`

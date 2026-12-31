@@ -3,7 +3,8 @@
 #   .sdlc/test.sh unit                 lint, migration files, and all tests from before the workflow
 #   .sdlc/test.sh acceptance [args]    the tests of the criteria; args go to pytest
 #   .sdlc/test.sh migrations           the new migrations of this branch: forward, back, forward
-#   .sdlc/test.sh serve [port]         the product with an empty database, until Ctrl-C (default port 8765)
+#   .sdlc/test.sh serve [port]         the product with an empty database, until `stop` or two hours (default port 8765)
+#   .sdlc/test.sh stop [port]          stops that product and removes its database
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,6 +15,8 @@ renice -n 19 $$ >/dev/null 2>&1 || true
 
 what="${1:-}"; shift || true
 base="$(git merge-base HEAD origin/develop 2>/dev/null || git merge-base HEAD develop 2>/dev/null || true)"
+
+pidfile="${TMPDIR:-/tmp}/share-expense-serve-${1:-8765}.pid"      # only `serve` and `stop` use it
 
 database() {
   db="sdlc-share-expense-$$-$RANDOM"
@@ -27,7 +30,8 @@ database() {
     docker exec "$db" pg_isready -q -h 127.0.0.1 -U postgres 2>/dev/null && break
     sleep 0.5
   done
-  export DATABASE_URL="postgres://postgres:test@$(docker port "$db" 5432 | head -1)/share_expense"
+  DATABASE_URL="postgres://postgres:test@$(docker port "$db" 5432 | head -1)/share_expense"
+  export DATABASE_URL
 }
 
 case "$what" in
@@ -50,7 +54,7 @@ case "$what" in
     uv run python manage.py migrate --noinput -v0
     for app in $(echo "$new" | cut -d/ -f2 | sort -u); do
       first="$(echo "$new" | grep "^apps/$app/" | sort | head -1)"
-      before="$(ls "apps/$app/migrations/" | grep '^0.*\.py$' | sort | awk -v f="$(basename "$first")" '$0 == f {print last} {last = $0}')"
+      before="$(find "apps/$app/migrations" -name '0*.py' -exec basename {} \; | sort | awk -v f="$(basename "$first")" '$0 == f {print last} {last = $0}')"
       uv run python manage.py migrate "$app" "$([ -n "$before" ] && basename "$before" .py || echo zero)" --noinput -v0
     done
     uv run python manage.py migrate --noinput -v0
@@ -62,7 +66,17 @@ case "$what" in
     uv run python manage.py migrate --noinput -v0
     echo "http://127.0.0.1:${1:-8765} with an empty database. For manage.py in another shell:"
     echo "export DJANGO_DEBUG=true DJANGO_SECRET_KEY=only-for-tests DATABASE_URL=$DATABASE_URL"
-    uv run python manage.py runserver --noreload "127.0.0.1:${1:-8765}"
+    timeout 7200 uv run python manage.py runserver --noreload "127.0.0.1:${1:-8765}" &
+    server=$!
+    trap 'kill "$server" 2>/dev/null; docker rm -f "$db" >/dev/null 2>&1; rm -f "$pidfile"' EXIT
+    echo $$ > "$pidfile"
+    wait "$server"
     ;;
-  *) sed -n '2,6p' "$0"; exit 2 ;;
+  stop)
+    [ -f "$pidfile" ] || { echo "nothing runs on port ${1:-8765}"; exit 0; }
+    pid="$(cat "$pidfile")"
+    if [[ "$(ps -o args= -p "$pid" 2>/dev/null)" == *"test.sh serve"* ]]; then kill "$pid"; echo "stopped"
+    else rm -f "$pidfile"; echo "it had already ended"; fi      # the number may belong to another program now
+    ;;
+  *) sed -n '2,7p' "$0"; exit 2 ;;
 esac

@@ -11,7 +11,8 @@ This file is a map, at most 100 lines. Rules live in checks, not here.
 | The tests of one criterion | `.sdlc/test.sh acceptance -k AC_7K2M` |
 | One old test file | `.sdlc/test.sh unit -k test_history` |
 | Lint, migration files and all old tests (2 to 3 minutes) | `.sdlc/test.sh unit` |
-| The product with an empty database | `.sdlc/test.sh serve 8765`; it prints the settings for `manage.py` |
+| The product with an empty database | `.sdlc/test.sh serve 8765`; it prints the settings for `manage.py`. Afterwards `.sdlc/test.sh stop 8765` |
+| Pictures of a page at phone and desktop width | `sdlc picture http://127.0.0.1:8765/accounts/login/` |
 | New translation texts | `make messages`, then fill `locale/*/LC_MESSAGES/django.po` |
 
 `.sdlc/test.sh` starts its own database and removes it. Never use the dev, staging or production containers for a check.
