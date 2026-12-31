@@ -11,4 +11,4 @@ The product existed before this file. Only behaviour that changed after 2026-12-
 ## Rules that must always hold
 
 ## Acceptance criteria
-One line each. `sdlc template prd.md` shows the form, `sdlc id AC` gives a free ID.
+One line each. `sdlc template prd.md` shows the form, `sdlc id AC` gives a free ID for a criterion and `sdlc id J` for a journey.

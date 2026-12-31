@@ -32,6 +32,8 @@ database() {
   done
   DATABASE_URL="postgres://postgres:test@$(docker port "$db" 5432 | head -1)/share_expense"
   export DATABASE_URL
+  # Before Django starts: it keeps the translations that it finds first, and a new worktree has no compiled ones.
+  uv run python -c 'import pathlib, polib; [polib.pofile(str(p)).save_as_mofile(str(p.with_suffix(".mo"))) for p in pathlib.Path("locale").glob("*/LC_MESSAGES/django.po")]'
 }
 
 case "$what" in
@@ -62,7 +64,6 @@ case "$what" in
     ;;
   serve)
     database 7200
-    uv run python -c 'import sys; sys.path.insert(0, "."); import polib, pathlib; [polib.pofile(str(p)).save_as_mofile(str(p.with_suffix(".mo"))) for p in pathlib.Path("locale").glob("*/LC_MESSAGES/django.po")]'
     uv run python manage.py migrate --noinput -v0
     echo "http://127.0.0.1:${1:-8765} with an empty database. For manage.py in another shell:"
     echo "export DJANGO_DEBUG=true DJANGO_SECRET_KEY=only-for-tests DATABASE_URL=$DATABASE_URL"
