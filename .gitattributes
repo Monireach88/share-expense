@@ -1,0 +1,5 @@
+docs/prd.md merge=sdlc
+docs/prd/*.md merge=sdlc
+docs/tech-design.md merge=sdlc
+contracts/*.yaml merge=sdlc
+docs/ui/screens/*.yaml merge=sdlc

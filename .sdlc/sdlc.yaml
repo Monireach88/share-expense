@@ -1,0 +1,94 @@
+# Settings of the development workflow. `.sdlc/test.sh` runs the tests; AGENTS.md is the map.
+workflow_version: 2.2.0
+product: share-expense
+main_branch: develop
+merge: pull-request           # develop moves only on GitHub. A local commit or merge on it is refused
+production_branch: main       # a merge into it deploys at once, so the owner does it
+worktrees: .claude/worktrees  # each change gets its own folder: production is built from the project folder
+case: existing
+has_ui: false                 # no measured screens yet, so a verifier looks at every changed page
+has_api: false
+has_events: false
+rules:
+  skip: { ml: no model is trained here }
+lint:
+  files:                      # what a user sees: a change needs a verifier and a line for the users
+    - templates/**
+    - static/css/**
+    - static/js/**
+    - static/img/**
+    - apps/*/templatetags/**
+    - apps/*/views.py
+    - apps/*/*_views.py
+    - apps/*/forms.py
+    - apps/trips/summary.py
+    - apps/trips/history.py
+    - apps/trips/english.py
+    - apps/trips/pagination.py
+    - apps/expenses/report.py
+    - apps/disputes/rules.py
+    - config/django_messages.py
+lane:
+  small_max_product_files: 2
+  # locale: one new sentence changes the template and two translation files, and is still one small change
+  not_product: ["tests/**", "docs/**", "work/**", "changelog.d/**", ".sdlc/**", "locale/**", "*.md", "*.lock", ".gitignore", ".gitattributes"]
+paths:
+  # One wrong line here costs money, data or trust. A change is always a full change.
+  critical:
+    - apps/settlement/**              # who owes whom
+    - apps/trips/summary.py           # feeds the engine: expenses, rates, sponsors
+    - apps/trips/rates.py             # exchange rates
+    - apps/trips/currencies.py        # which currencies exist
+    - apps/trips/country_currency.py  # the currency that a country suggests; currencies.py reads it
+    - apps/trips/templatetags/ui.py   # writes every amount; the report and the history import it
+    - apps/expenses/report.py         # calculates shares again, for the report and the export
+    - apps/trips/access.py            # who may open a trip, and the lock on a settled one
+    - apps/trips/actions.py           # settle, reopen, roles, ownership, removing members
+    - apps/trips/history.py           # the record that nobody may change; brings deleted expenses back
+    - apps/trips/invites.py           # invite tokens: who gets into a trip
+    - apps/trips/offline.py           # which private pages a browser or Cloudflare may keep
+    - templates/sw.js                 # keeps them
+    - apps/*/models.py                # permission rules (TripMember) and stored data
+    - apps/*/forms.py                 # limit the choices to people and types of the trip
+    - apps/*/views.py                 # each view asks for the permission itself
+    - apps/*/*_views.py
+    - apps/*/urls.py
+    - apps/*/admin.py
+    - apps/*/migrations/**
+    - apps/accounts/**                # login, sessions, closing an account
+    - apps/disputes/**                # who may open, answer and close a dispute
+    - apps/expenses/ai_fill.py        # sends trip data to another company, and proposes amounts
+    - apps/trips/english.py           # sends texts there too
+    - apps/expenses/suggest.py        # holds that company's key and the daily limit
+    - config/*.py                     # security settings, and what the logs hide
+    - scripts/**                      # deployment and staging
+    - docker-compose*.yml
+    - dockerfile                      # compared in small letters
+    - .dockerignore                   # keeps secrets out of the image
+    - makefile
+    - manage.py
+    - .env.example
+    - .github/**                      # CI and the deployment to production
+    - .sdlc/**                        # these rules
+  sensitive: ["*auth*", "*login*", "*session*", "*password*", "*permission*", "*role*", "*user*", "*account*", "*delete*"]
+  schema: ["apps/*/migrations/**", "apps/*/models.py"]
+  contracts: []
+  dependencies: ["pyproject.toml", "uv.lock", ".python-version"]
+database: postgresql
+locked:                       # a developer may not change these
+  - tests/acceptance/**
+  - tests/test_*              # the tests from before. New unit tests go into tests/unit/
+  - tests/conftest.py
+  - tests/fixtures/**
+  - conftest.py
+  - pytest.ini
+  - pyproject.toml            # holds the settings of pytest and ruff
+  - docs/prd.md
+  - .sdlc/**
+  - work/**/tasks.yaml
+  - work/**/verdict.yaml
+commands:
+  unit: .sdlc/test.sh unit
+  acceptance: .sdlc/test.sh acceptance
+  migrations: .sdlc/test.sh migrations
+  serve: .sdlc/test.sh serve 8765   # and `.sdlc/test.sh stop 8765`
